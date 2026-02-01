@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>FLL Autonomous Rover – Interactive Mission Demo</title>
+<style>
+  body { 
+    margin:0; 
+    overflow:hidden; 
+    background: linear-gradient(135deg, #0a0e1a 0%, #1a1f35 100%);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  
+  #ui { 
+    position:fixed; 
+    top:20px; 
+    left:20px; 
+    display:flex; 
+    flex-direction:column;
+    gap:12px; 
+    z-index:10; 
+  }
+  
+  .mode-buttons {
+    display:flex;
+    gap:8px;
+    background:rgba(15,23,42,0.9);
+    padding:12px;
+    border-radius:12px;
+    border:1px solid rgba(56,189,248,0.3);
+    backdrop-filter: blur(10px);
+  }
+  
+  .mode-buttons button { 
+    padding:10px 18px; 
+    border-radius:8px; 
+    border:2px solid #334155; 
+    background:#1e293b; 
+    color:#e5e7eb; 
+    cursor:pointer;
+    font-weight:600;
+    transition: all 0.3s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  
+  .mode-buttons button:hover {
+    border-color:#38bdf8;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(56,189,248,0.3);
+  }
+  
+  .mode-buttons button.active { 
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    border-color:#60a5fa; 
+    box-shadow: 0 0 20px rgba(56,189,248,0.5);
+  }
+  
+  #stats {
+    background:rgba(15,23,42,0.9);
+    padding:16px;
+    border-radius:12px;
+    border:1px solid rgba(56,189,248,0.3);
+    color:#e5e7eb;
+    min-width:250px;
+    backdrop-filter: blur(10px);
+  }
+  
+  #stats h3 {
+    margin:0 0 12px 0;
+    color:#38bdf8;
+    font-size:16px;
+    border-bottom:2px solid #1e40af;
+    padding-bottom:8px;
+  }
+  
+  .stat-row {
+    display:flex;
+    justify-content:space-between;
+    margin:8px 0;
+    font-size:14px;
+  }
+  
+  .stat-label {
+    color:#94a3b8;
+  }
+  
+  .stat-value {
+    color:#38bdf8;
+    font-weight:700;
+  }
+  
+  .progress-bar {
+    width:100%;
+    height:8px;
+    background:#1e293b;
+    border-radius:4px;
+    margin-top:4px;
+    overflow:hidden;
+  }
+  
+  .progress-fill {
+    height:100%;
+    background: linear-gradient(90deg, #3b82f6 0%, #38bdf8 100%);
+    transition: width 0.3s ease;
+    box-shadow: 0 0 10px rgba(56,189,248,0.5);
+  }
+  
+  #controls {
+    position:fixed;
+    bottom:20px;
+    left:20px;
+    background:rgba(15,23,42,0.9);
+    padding:16px;
+    border-radius:12px;
+    border:1px solid rgba(56,189,248,0.3);
+    backdrop-filter: blur(10px);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  
+  #controls button {
+    padding:10px 20px;
+    margin:4px;
+    border-radius:8px;
+    border:2px solid #334155;
+    background:#1e293b;
+    color:#e5e7eb;
+    cursor:pointer;
+    font-weight:600;
+    transition: all 0.3s ease;
+  }
+  
+  #controls button:hover {
+    border-color:#38bdf8;
+    transform: scale(1.05);
+  }
+  
+  #controls button.danger {
+    border-color:#ef4444;
+  }
+  
+  #controls button.danger:hover {
+    background:#dc2626;
+    border-color:#f87171;
+  }
+  
+  #manual-controls {
+    display:none;
+    gap:8px;
+  }
+  
+  #manual-controls.active {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  
+  .drive-pad {
+    display:grid;
+    grid-template-columns: repeat(3, 50px);
+    grid-template-rows: repeat(3, 50px);
+    gap:4px;
+    margin:8px 0;
+  }
+  
+  .drive-btn {
+    padding:0 !important;
+    margin:0 !important;
+    width:50px;
+    height:50px;
+    font-size:20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    user-select:none;
+  }
+  
+  .drive-btn:active {
+    background:#3b82f6;
+    transform:scale(0.95);
+  }
+  
+  .drive-btn.pressed {
+    background:#3b82f6;
+    border-color:#60a5fa;
+  }
+  
+  .speed-control {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    margin-top:8px;
+  }
+  
+  .speed-control input {
+    flex:1;
+  }
+  
+  .speed-control label {
+    color:#94a3b8;
+    font-size:12px;
+  }
+  
+  #control-mode-toggle {
+    border-color:#10b981;
+  }
+  
+  #control-mode-toggle:hover {
+    background:#059669;
+    border-color:#34d399;
+  }
+  
+  #hint { 
+    position:fixed; 
+    right:20px; 
+    top:20px; 
+    background:rgba(15,23,42,0.9);
+    padding:12px 16px; 
+    border-radius:12px; 
+    color:#e5e7eb;
+    border:1px solid rgba(56,189,248,0.3);
+    backdrop-filter: blur(10px);
+    font-size:13px;
+  }
+  
+  #keyboard-hint {
+    position:fixed;
+    right:20px;
+    top:80px;
+    background:rgba(15,23,42,0.9);
+    padding:12px 16px;
+    border-radius:12px;
+    color:#e5e7eb;
+    border:1px solid rgba(56,189,248,0.3);
+    backdrop-filter: blur(10px);
+    font-size:12px;
+    display:none;
+  }
+  
+  #keyboard-hint.active {
+    display:block;
+  }
+  
+  #keyboard-hint h4 {
+    margin:0 0 8px 0;
+    color:#38bdf8;
+    font-size:13px;
+  }
+  
+  .key-row {
+    margin:4px 0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  
+  .key {
+    background:#1e293b;
+    padding:2px 8px;
+    border-radius:4px;
+    border:1px solid #334155;
+    font-family:monospace;
+    min-width:30px;
+    text-align:center;
+  }
+  
+  #mission-log {
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    width:300px;
+    max-height:200px;
+    background:rgba(15,23,42,0.9);
+    padding:12px;
+    border-radius:12px;
+    border:1px solid rgba(56,189,248,0.3);
+    backdrop-filter: blur(10px);
+    overflow-y:auto;
+  }
+  
+  #mission-log h4 {
+    margin:0 0 10px 0;
+    color:#38bdf8;
+    font-size:14px;
+  }
+  
+  .log-entry {
+    font-size:12px;
+    color:#94a3b8;
+    margin:4px 0;
+    padding:4px;
+    border-left:2px solid #3b82f6;
+    padding-left:8px;
+  }
+  
+  .log-entry.success {
+    border-left-color:#10b981;
+    color:#6ee7b7;
+  }
+  
+  .log-entry.warning {
+    border-left-color:#f59e0b;
+    color:#fbbf24;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  
+  .pulsing {
+    animation: pulse 2s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <div class="mode-buttons">
+    <button id="explore" class="active">🔍 Explore</button>
+    <button id="drill">⚙️ Drill</button>
+    <button id="collect">🤖 Collect</button>
+    <button id="analyze">🔬 Analyze</button>
+  </div>
+  
+  <div id="stats">
+    <h3>Mission Status</h3>
+    <div class="stat-row">
+      <span class="stat-label">Mode:</span>
+      <span class="stat-value" id="current-mode">EXPLORE</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Samples:</span>
+      <span class="stat-value" id="sample-count">0 / 5</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Battery:</span>
+      <span class="stat-value" id="battery">100%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="battery-bar" style="width:100%"></div>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Distance:</span>
+      <span class="stat-value" id="distance">0.0m</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Mission Time:</span>
+      <span class="stat-value" id="timer">00:00</span>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="control-mode-toggle">🎮 Switch to Manual Control</button>
+  <div id="auto-controls">
+    <button id="auto-mission">▶️ Start Auto Mission</button>
+    <button id="reset" class="danger">🔄 Reset</button>
+  </div>
+  <div id="manual-controls">
+    <div style="color:#38bdf8;font-size:14px;margin-bottom:8px;text-align:center;">Manual Drive Mode</div>
+    <div class="drive-pad">
+      <div></div>
+      <button class="drive-btn" id="forward">↑</button>
+      <div></div>
+      <button class="drive-btn" id="left">←</button>
+      <button class="drive-btn" id="stop">⏹️</button>
+      <button class="drive-btn" id="right">→</button>
+      <div></div>
+      <button class="drive-btn" id="backward">↓</button>
+      <div></div>
+    </div>
+    <div class="speed-control">
+      <label>Speed:</label>
+      <input type="range" id="speed-slider" min="1" max="10" value="5">
+      <span id="speed-display" style="color:#38bdf8;font-weight:700;min-width:30px;">5</span>
+    </div>
+    <button id="reset" class="danger" style="width:100%;margin-top:8px;">🔄 Reset</button>
+  </div>
+</div>
+
+<div id="hint">
+  🖱️ Mouse: Rotate • 🔍 Scroll: Zoom • 🖱️ Right-drag: Pan
+</div>
+
+<div id="keyboard-hint">
+  <h4>⌨️ Keyboard Controls</h4>
+  <div class="key-row"><span class="key">W</span> / <span class="key">↑</span> Forward</div>
+  <div class="key-row"><span class="key">S</span> / <span class="key">↓</span> Backward</div>
+  <div class="key-row"><span class="key">A</span> / <span class="key">←</span> Turn Left</div>
+  <div class="key-row"><span class="key">D</span> / <span class="key">→</span> Turn Right</div>
+  <div class="key-row"><span class="key">Space</span> Stop</div>
+  <div class="key-row"><span class="key">R</span> Reset Position</div>
+</div>
+
+<div id="mission-log">
+  <h4>Mission Log</h4>
+  <div id="log-content"></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Scene setup
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e1a);
+scene.fog = new THREE.Fog(0x0a0e1a, 30, 70);
+
+// Camera
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(10,6,12);
+
+// Renderer
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// Controls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.target.set(0,1.2,0);
+controls.maxDistance = 30;
+controls.minDistance = 3;
+
+// Enhanced Lighting
+scene.add(new THREE.AmbientLight(0x404060, 0.6));
+
+const sunLight = new THREE.DirectionalLight(0xfff1c1, 1.5);
+sunLight.position.set(15,20,10);
+sunLight.castShadow = true;
+sunLight.shadow.camera.left = -30;
+sunLight.shadow.camera.right = 30;
+sunLight.shadow.camera.top = 30;
+sunLight.shadow.camera.bottom = -30;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+scene.add(sunLight);
+
+const fillLight = new THREE.DirectionalLight(0x6495ed, 0.4);
+fillLight.position.set(-10,10,-10);
+scene.add(fillLight);
+
+// Enhanced Ground with grid
+const groundGeo = new THREE.PlaneGeometry(80,80);
+const groundMat = new THREE.MeshStandardMaterial({ 
+  color:0x1e293b,
+  roughness:0.8,
+  metalness:0.2
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Grid lines
+const gridHelper = new THREE.GridHelper(80, 40, 0x334155, 0x1e293b);
+gridHelper.position.y = 0.01;
+scene.add(gridHelper);
+
+// Rover group
+const rover = new THREE.Group();
+rover.position.y = 0;
+scene.add(rover);
+
+// Enhanced Body with details
+const bodyGeo = new THREE.BoxGeometry(4.2,1.2,2.6);
+const bodyMat = new THREE.MeshStandardMaterial({ 
+  color:0xe5e7eb,
+  roughness:0.4,
+  metalness:0.6
+});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 1.2;
+body.castShadow = true;
+rover.add(body);
+
+// Body details
+const stripe = new THREE.Mesh(
+  new THREE.BoxGeometry(4.3,0.3,2.65),
+  new THREE.MeshStandardMaterial({ color:0x3b82f6 })
+);
+stripe.position.y = 1.2;
+rover.add(stripe);
+
+// Enhanced Tracks with treads
+function addTrack(z){
+  const trackGroup = new THREE.Group();
+  
+  const t = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.55,0.55,4.3,32),
+    new THREE.MeshStandardMaterial({ 
+      color:0x1f2937,
+      roughness:0.9,
+      metalness:0.1
+    })
+  );
+  t.rotation.z = Math.PI/2;
+  t.castShadow = true;
+  trackGroup.add(t);
+  
+  // Add tread details
+  for(let i=0; i<12; i++){
+    const angle = (i/12) * Math.PI * 2;
+    const tread = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15,0.1,4.4),
+      new THREE.MeshStandardMaterial({ color:0x374151 })
+    );
+    tread.position.x = Math.cos(angle) * 0.6;
+    tread.position.y = Math.sin(angle) * 0.6;
+    tread.rotation.z = angle;
+    trackGroup.add(tread);
+  }
+  
+  trackGroup.position.set(0,0.55,z);
+  rover.add(trackGroup);
+  return trackGroup;
+}
+const leftTrack = addTrack(1.7);
+const rightTrack = addTrack(-1.7);
+
+// Enhanced Solar panels
+const panelMat = new THREE.MeshStandardMaterial({ 
+  color:0x1e3a8a, 
+  emissive:0x1e40af,
+  emissiveIntensity:0.3,
+  roughness:0.3,
+  metalness:0.7
+});
+const panelL = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.12,0.8), panelMat);
+const panelR = panelL.clone();
+panelL.position.set(-1.2,2.0,0.7);
+panelR.position.set(1.2,2.0,0.7);
+panelL.rotation.y = 0.2;
+panelR.rotation.y = -0.2;
+panelL.castShadow = true;
+panelR.castShadow = true;
+rover.add(panelL, panelR);
+
+// Camera mast with details
+const mastGroup = new THREE.Group();
+const mast = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.12,0.15,1.2),
+  new THREE.MeshStandardMaterial({color:0x6b7280, roughness:0.5, metalness:0.5})
+);
+mast.castShadow = true;
+mastGroup.add(mast);
+
+const cam = new THREE.Mesh(
+  new THREE.SphereGeometry(0.28,32,32), 
+  new THREE.MeshStandardMaterial({ 
+    color:0x1f2937, 
+    emissive:0x3b82f6,
+    emissiveIntensity:0.5,
+    roughness:0.3,
+    metalness:0.7
+  })
+);
+cam.position.y = 0.7;
+cam.castShadow = true;
+mastGroup.add(cam);
+
+// Camera lens
+const lens = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.08,0.08,0.1),
+  new THREE.MeshStandardMaterial({ 
+    color:0x111827,
+    emissive:0x60a5fa,
+    emissiveIntensity:0.8
+  })
+);
+lens.rotation.x = Math.PI/2;
+lens.position.set(0,0.7,0.3);
+mastGroup.add(lens);
+
+mastGroup.position.y = 2.2;
+rover.add(mastGroup);
+
+// Enhanced Drill
+const drill = new THREE.Group();
+const drillArm = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.18,0.18,2.8), 
+  new THREE.MeshStandardMaterial({color:0x4b5563, roughness:0.5, metalness:0.6})
+);
+drillArm.rotation.z = Math.PI/2;
+drillArm.castShadow = true;
+drill.add(drillArm);
+
+const drillTip = new THREE.Mesh(
+  new THREE.ConeGeometry(0.3,0.8,32), 
+  new THREE.MeshStandardMaterial({color:0x9ca3af, roughness:0.3, metalness:0.8})
+);
+drillTip.position.x = -1.6;
+drillTip.rotation.z = Math.PI/2;
+drillTip.castShadow = true;
+drill.add(drillTip);
+
+// Drill spiral detail
+const spiralGeo = new THREE.TorusGeometry(0.25,0.04,8,32);
+const spiralMat = new THREE.MeshStandardMaterial({color:0x6b7280});
+for(let i=0; i<3; i++){
+  const spiral = new THREE.Mesh(spiralGeo, spiralMat);
+  spiral.position.x = -1.6 + i*0.15;
+  spiral.rotation.y = Math.PI/2;
+  drill.add(spiral);
+}
+
+drill.scale.set(3,3,3);
+drill.position.set(-2.8,1.2,0);
+rover.add(drill);
+
+// Enhanced Claw
+const claw = new THREE.Group();
+const clawArm = new THREE.Mesh(
+  new THREE.BoxGeometry(1.5,0.28,0.28), 
+  new THREE.MeshStandardMaterial({color:0x4b5563, roughness:0.5, metalness:0.6})
+);
+clawArm.castShadow = true;
+claw.add(clawArm);
+
+const fingerL = new THREE.Mesh(
+  new THREE.BoxGeometry(0.7,0.18,0.18), 
+  new THREE.MeshStandardMaterial({color:0x374151, roughness:0.6, metalness:0.5})
+);
+const fingerR = fingerL.clone();
+fingerL.position.set(1.1,0.2,0);
+fingerR.position.set(1.1,-0.2,0);
+fingerL.castShadow = true;
+fingerR.castShadow = true;
+claw.add(fingerL, fingerR);
+
+claw.position.set(2.5,1.15,0);
+rover.add(claw);
+
+// Enhanced Sun
+const sun = new THREE.Mesh(
+  new THREE.SphereGeometry(1.5,32,32), 
+  new THREE.MeshStandardMaterial({ 
+    emissive:0xffc107, 
+    emissiveIntensity:2,
+    color:0xffc107
+  })
+);
+sun.position.set(20,18,-15);
+scene.add(sun);
+
+// Add sun glow
+const glowGeo = new THREE.SphereGeometry(2,32,32);
+const glowMat = new THREE.MeshBasicMaterial({
+  color:0xffc107,
+  transparent:true,
+  opacity:0.3
+});
+const glow = new THREE.Mesh(glowGeo, glowMat);
+sun.add(glow);
+
+// Sample collection points
+const samples = [];
+const samplePositions = [
+  {x:8, z:8},
+  {x:-10, z:6},
+  {x:12, z:-8},
+  {x:-6, z:-10},
+  {x:0, z:15}
+];
+
+samplePositions.forEach(pos => {
+  const sampleGroup = new THREE.Group();
+  const rock = new THREE.Mesh(
+    new THREE.SphereGeometry(0.5,16,16),
+    new THREE.MeshStandardMaterial({ 
+      color:0x78716c,
+      roughness:0.9,
+      metalness:0.1
+    })
+  );
+  rock.castShadow = true;
+  sampleGroup.add(rock);
+  
+  // Marker beacon
+  const beacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1,0.1,1.5),
+    new THREE.MeshStandardMaterial({ 
+      color:0x10b981,
+      emissive:0x10b981,
+      emissiveIntensity:0.5
+    })
+  );
+  beacon.position.y = 0.75;
+  beacon.castShadow = true;
+  sampleGroup.add(beacon);
+  
+  sampleGroup.position.set(pos.x, 0.3, pos.z);
+  scene.add(sampleGroup);
+  samples.push({group:sampleGroup, collected:false, pos});
+});
+
+// Mission state
+let mode = 'explore';
+let samplesCollected = 0;
+let battery = 100;
+let distance = 0;
+let missionTime = 0;
+let autoMissionActive = false;
+let manualControlActive = false;
+let currentTargetIndex = 0;
+let roverVelocity = new THREE.Vector3();
+let manualSpeed = 5;
+let keysPressed = {};
+let manualMovement = {forward:0, turn:0};
+
+// UI Updates
+function updateUI(){
+  document.getElementById('current-mode').textContent = mode.toUpperCase();
+  document.getElementById('sample-count').textContent = `${samplesCollected} / 5`;
+  document.getElementById('battery').textContent = `${Math.round(battery)}%`;
+  document.getElementById('battery-bar').style.width = `${battery}%`;
+  document.getElementById('distance').textContent = `${distance.toFixed(1)}m`;
+  
+  const mins = Math.floor(missionTime/60);
+  const secs = Math.floor(missionTime%60);
+  document.getElementById('timer').textContent = 
+    `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+}
+
+// Logging
+function addLog(message, type='info'){
+  const log = document.getElementById('log-content');
+  const entry = document.createElement('div');
+  entry.className = `log-entry ${type}`;
+  const time = new Date().toLocaleTimeString();
+  entry.textContent = `[${time.split(' ')[0]}] ${message}`;
+  log.insertBefore(entry, log.firstChild);
+  
+  // Keep only last 10 entries
+  while(log.children.length > 10){
+    log.removeChild(log.lastChild);
+  }
+}
+
+// Mode setting
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.mode-buttons button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(m).classList.add('active');
+  addLog(`Mode changed to ${m.toUpperCase()}`, 'info');
+  updateUI();
+}
+
+['explore','drill','collect','analyze'].forEach(id=>{
+  document.getElementById(id).onclick=()=>setMode(id);
+});
+
+// Auto mission
+document.getElementById('auto-mission').onclick = () => {
+  if(manualControlActive) return;
+  
+  if(!autoMissionActive){
+    autoMissionActive = true;
+    currentTargetIndex = 0;
+    addLog('AUTONOMOUS MISSION STARTED', 'success');
+    document.getElementById('auto-mission').textContent = '⏸️ Pause Mission';
+  } else {
+    autoMissionActive = false;
+    addLog('Mission paused', 'warning');
+    document.getElementById('auto-mission').textContent = '▶️ Resume Mission';
+  }
+};
+
+// Control mode toggle
+document.getElementById('control-mode-toggle').onclick = () => {
+  manualControlActive = !manualControlActive;
+  
+  if(manualControlActive){
+    autoMissionActive = false;
+    document.getElementById('auto-mission').textContent = '▶️ Start Auto Mission';
+    document.getElementById('manual-controls').classList.add('active');
+    document.getElementById('auto-controls').style.display = 'none';
+    document.getElementById('keyboard-hint').classList.add('active');
+    document.getElementById('control-mode-toggle').textContent = '🤖 Switch to Auto Mode';
+    addLog('Manual control mode activated', 'success');
+  } else {
+    manualMovement = {forward:0, turn:0};
+    document.getElementById('manual-controls').classList.remove('active');
+    document.getElementById('auto-controls').style.display = 'flex';
+    document.getElementById('keyboard-hint').classList.remove('active');
+    document.getElementById('control-mode-toggle').textContent = '🎮 Switch to Manual Control';
+    addLog('Autonomous mode activated', 'info');
+  }
+};
+
+// Speed slider
+document.getElementById('speed-slider').oninput = (e) => {
+  manualSpeed = parseInt(e.target.value);
+  document.getElementById('speed-display').textContent = manualSpeed;
+};
+
+// Manual drive buttons
+const driveButtons = {
+  forward: () => { manualMovement.forward = 1; },
+  backward: () => { manualMovement.forward = -1; },
+  left: () => { manualMovement.turn = 1; },
+  right: () => { manualMovement.turn = -1; },
+  stop: () => { manualMovement = {forward:0, turn:0}; }
+};
+
+Object.keys(driveButtons).forEach(id => {
+  const btn = document.getElementById(id);
+  
+  btn.onmousedown = btn.ontouchstart = (e) => {
+    e.preventDefault();
+    if(!manualControlActive) return;
+    driveButtons[id]();
+    btn.classList.add('pressed');
+  };
+  
+  btn.onmouseup = btn.onmouseleave = btn.ontouchend = (e) => {
+    e.preventDefault();
+    if(id !== 'stop'){
+      if(id === 'forward' || id === 'backward') manualMovement.forward = 0;
+      if(id === 'left' || id === 'right') manualMovement.turn = 0;
+    }
+    btn.classList.remove('pressed');
+  };
+});
+
+// Keyboard controls
+window.addEventListener('keydown', (e) => {
+  if(!manualControlActive) return;
+  
+  keysPressed[e.key.toLowerCase()] = true;
+  
+  if(e.key.toLowerCase() === 'w' || e.key === 'ArrowUp'){
+    manualMovement.forward = 1;
+    document.getElementById('forward').classList.add('pressed');
+  }
+  if(e.key.toLowerCase() === 's' || e.key === 'ArrowDown'){
+    manualMovement.forward = -1;
+    document.getElementById('backward').classList.add('pressed');
+  }
+  if(e.key.toLowerCase() === 'a' || e.key === 'ArrowLeft'){
+    manualMovement.turn = 1;
+    document.getElementById('left').classList.add('pressed');
+  }
+  if(e.key.toLowerCase() === 'd' || e.key === 'ArrowRight'){
+    manualMovement.turn = -1;
+    document.getElementById('right').classList.add('pressed');
+  }
+  if(e.key === ' '){
+    e.preventDefault();
+    manualMovement = {forward:0, turn:0};
+  }
+  if(e.key.toLowerCase() === 'r'){
+    rover.position.set(0,0,0);
+    rover.rotation.y = 0;
+    addLog('Rover position reset', 'info');
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if(!manualControlActive) return;
+  
+  keysPressed[e.key.toLowerCase()] = false;
+  
+  if(e.key.toLowerCase() === 'w' || e.key === 'ArrowUp'){
+    manualMovement.forward = 0;
+    document.getElementById('forward').classList.remove('pressed');
+  }
+  if(e.key.toLowerCase() === 's' || e.key === 'ArrowDown'){
+    manualMovement.forward = 0;
+    document.getElementById('backward').classList.remove('pressed');
+  }
+  if(e.key.toLowerCase() === 'a' || e.key === 'ArrowLeft'){
+    manualMovement.turn = 0;
+    document.getElementById('left').classList.remove('pressed');
+  }
+  if(e.key.toLowerCase() === 'd' || e.key === 'ArrowRight'){
+    manualMovement.turn = 0;
+    document.getElementById('right').classList.remove('pressed');
+  }
+});
+
+// Reset
+document.getElementById('reset').onclick = () => {
+  rover.position.set(0,0,0);
+  rover.rotation.y = 0;
+  samplesCollected = 0;
+  battery = 100;
+  distance = 0;
+  missionTime = 0;
+  autoMissionActive = false;
+  currentTargetIndex = 0;
+  manualMovement = {forward:0, turn:0};
+  samples.forEach(s => {
+    s.collected = false;
+    s.group.visible = true;
+  });
+  setMode('explore');
+  addLog('System reset complete', 'success');
+  updateUI();
+};
+
+// Animation variables
+let clawDir = 1;
+let camSpin = 0;
+let drillSpin = 0;
+let trackRotation = 0;
+const clock = new THREE.Clock();
+
+// Autonomous navigation
+function autonomousUpdate(delta){
+  if(!autoMissionActive || samplesCollected >= 5) {
+    if(samplesCollected >= 5 && autoMissionActive){
+      autoMissionActive = false;
+      addLog('MISSION COMPLETE! All samples collected!', 'success');
+      document.getElementById('auto-mission').textContent = '✅ Mission Complete';
+    }
+    return;
+  }
+  
+  // Find next uncollected sample
+  while(currentTargetIndex < samples.length && samples[currentTargetIndex].collected){
+    currentTargetIndex++;
+  }
+  
+  if(currentTargetIndex >= samples.length) return;
+  
+  const target = samples[currentTargetIndex];
+  const targetPos = new THREE.Vector3(target.pos.x, 0, target.pos.z);
+  const roverPos = new THREE.Vector3(rover.position.x, 0, rover.position.z);
+  const direction = targetPos.clone().sub(roverPos);
+  const distanceToTarget = direction.length();
+  
+  if(distanceToTarget > 0.5){
+    // Navigate to target
+    setMode('explore');
+    direction.normalize();
+    
+    // Rotate rover to face target
+    const targetAngle = Math.atan2(direction.x, direction.z);
+    const currentAngle = rover.rotation.y;
+    let angleDiff = targetAngle - currentAngle;
+    
+    // Normalize angle difference
+    while(angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+    while(angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+    
+    rover.rotation.y += angleDiff * 0.05;
+    
+    // Move forward
+    const speed = 2 * delta;
+    const moveVec = new THREE.Vector3(
+      Math.sin(rover.rotation.y) * speed,
+      0,
+      Math.cos(rover.rotation.y) * speed
+    );
+    rover.position.add(moveVec);
+    
+    distance += speed;
+    battery -= delta * 0.5;
+    trackRotation += speed * 2;
+  } else {
+    // At target - collect sample
+    if(!target.collected){
+      setMode('collect');
+      setTimeout(()=>{
+        target.collected = true;
+        target.group.visible = false;
+        samplesCollected++;
+        battery -= 5;
+        addLog(`Sample ${samplesCollected} collected at (${target.pos.x.toFixed(1)}, ${target.pos.z.toFixed(1)})`, 'success');
+        currentTargetIndex++;
+        updateUI();
+      }, 2000);
+    }
+  }
+}
+
+// Manual control update
+function manualUpdate(delta){
+  if(!manualControlActive) return;
+  
+  const speedFactor = manualSpeed / 5;
+  
+  if(manualMovement.forward !== 0){
+    setMode('explore');
+    const speed = 3 * delta * speedFactor * manualMovement.forward;
+    const moveVec = new THREE.Vector3(
+      Math.sin(rover.rotation.y) * speed,
+      0,
+      Math.cos(rover.rotation.y) * speed
+    );
+    rover.position.add(moveVec);
+    distance += Math.abs(speed);
+    battery -= delta * 0.8 * speedFactor;
+    trackRotation += speed * 2;
+  }
+  
+  if(manualMovement.turn !== 0){
+    rover.rotation.y += manualMovement.turn * delta * 1.5 * speedFactor;
+    battery -= delta * 0.3 * speedFactor;
+  }
+  
+  // Check for nearby samples in manual mode
+  samples.forEach((sample, idx) => {
+    if(sample.collected) return;
+    
+    const samplePos = new THREE.Vector3(sample.pos.x, 0, sample.pos.z);
+    const roverPos = new THREE.Vector3(rover.position.x, 0, rover.position.z);
+    const dist = samplePos.distanceTo(roverPos);
+    
+    if(dist < 2){
+      sample.group.children[1].material.emissiveIntensity = 1;
+      
+      if(dist < 0.8 && !sample.collected){
+        sample.collected = true;
+        sample.group.visible = false;
+        samplesCollected++;
+        battery -= 5;
+        addLog(`Manual collection: Sample ${samplesCollected} collected!`, 'success');
+        updateUI();
+      }
+    } else {
+      sample.group.children[1].material.emissiveIntensity = 0.5;
+    }
+  });
+}
+
+// Animation loop
+function animate(){
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  
+  controls.update();
+  
+  // Update mission time
+  if(autoMissionActive || manualControlActive){
+    missionTime += delta;
+  }
+  
+  // Camera rotation
+  camSpin += delta * 0.5;
+  cam.rotation.y = camSpin;
+  
+  // Track rotation
+  leftTrack.rotation.x = trackRotation;
+  rightTrack.rotation.x = trackRotation;
+  
+  // Mode animations
+  if(mode==='drill'){
+    drill.rotation.z = Math.sin(Date.now()*0.001)*0.3 - 0.2;
+    drillSpin += 0.4;
+    drillTip.rotation.x = drillSpin;
+    battery -= delta * 2;
+  } else {
+    drill.rotation.z *= 0.95;
+  }
+  
+  if(mode==='collect'){
+    fingerL.position.y += 0.004*clawDir;
+    fingerR.position.y -= 0.004*clawDir;
+    if(fingerL.position.y>0.35||fingerL.position.y<0.15) clawDir*=-1;
+    battery -= delta * 1.5;
+  }
+  
+  if(mode==='analyze'){
+    lens.material.emissiveIntensity = Math.sin(Date.now()*0.005)*0.3 + 0.8;
+    battery -= delta * 1;
+  }
+  
+  // Autonomous mission
+  autonomousUpdate(delta);
+  
+  // Manual control
+  manualUpdate(delta);
+  
+  // Battery depletion
+  if((mode==='explore' && autoMissionActive) || manualControlActive){
+    battery = Math.max(0, battery);
+    if(battery <= 0){
+      autoMissionActive = false;
+      manualMovement = {forward:0, turn:0};
+      addLog('BATTERY DEPLETED! Recharge required.', 'warning');
+    }
+  }
+  
+  // Solar panel animation
+  const solarCharge = Math.max(0, Math.sin(Date.now()*0.0005));
+  panelL.material.emissiveIntensity = solarCharge * 0.5;
+  panelR.material.emissiveIntensity = solarCharge * 0.5;
+  
+  updateUI();
+  renderer.render(scene,camera);
+}
+
+// Initial log
+addLog('Rover systems online', 'success');
+addLog('Ready for autonomous mission', 'info');
+
+animate();
+
+// Window resize
+window.addEventListener('resize',()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+</script>
+</body>
+</html>
